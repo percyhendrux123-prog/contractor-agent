@@ -1,0 +1,26 @@
+{
+  "note_text": "Hot work started 20 minutes before permit signature. Work stopped until signed.",
+  "date": "2026-11-20",
+  "area": "Unit 2",
+  "crew_size": "not stated",
+  "work_done": [],
+  "delays": [],
+  "extra_work": [],
+  "materials_needed": [],
+  "safety_flags": [
+    {
+      "text": "Hot work started 20 minutes before the permit was signed. Stopped until signed.",
+      "quote": "Hot work started 20 minutes before permit signature",
+      "hazard": "hot work permit",
+      "injury": false
+    }
+  ],
+  "missing_signoffs": [],
+  "seen_before": [],
+  "closes": [],
+  "open_questions": [],
+  "draft_followups": [],
+  "from_photo": false,
+  "approved_by": "Sample Person",
+  "approved_on": "2026-11-20"
+}

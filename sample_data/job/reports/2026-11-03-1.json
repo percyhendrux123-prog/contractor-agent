@@ -1,0 +1,26 @@
+{
+  "note_text": "Worker tied off to conduit on pipe rack. Stopped, retrained at toolbox talk.",
+  "date": "2026-11-03",
+  "area": "Unit 3 pipe rack",
+  "crew_size": "not stated",
+  "work_done": [],
+  "delays": [],
+  "extra_work": [],
+  "materials_needed": [],
+  "safety_flags": [
+    {
+      "text": "Worker tied off to conduit. Stopped and retrained.",
+      "quote": "Worker tied off to conduit on pipe rack",
+      "hazard": "bad tie-off point",
+      "injury": false
+    }
+  ],
+  "missing_signoffs": [],
+  "seen_before": [],
+  "closes": [],
+  "open_questions": [],
+  "draft_followups": [],
+  "from_photo": false,
+  "approved_by": "Sample Person",
+  "approved_on": "2026-11-03"
+}
