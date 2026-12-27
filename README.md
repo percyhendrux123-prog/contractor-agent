@@ -41,6 +41,8 @@ python text_in.py try jobs/demo --from +12025550101 --text "Welded pipe."
 
 Add `--photo note.jpg` to try a local photo. On a real job, put a phone-to-name map in `job.json`, for
 example `"phones": {"+12025550101": "Ray"}`. List a number on just one job.
+Set the job's time zone there too, for example `"timezone": "America/Chicago"`, so evening texts get
+the right report date and notice deadline. Without it, text-in uses the server's local time, often UTC.
 
 A live setup needs a Twilio number that can receive photos, a public HTTPS address in front of this server,
 and Claude access for the worker. Aim Twilio's incoming message POST at that exact address. Set `PUBLIC_URL`
@@ -49,10 +51,11 @@ Set `ANTHROPIC_API_KEY` for reading the notes. Keep keys out of `job.json` and k
 Run `python text_in.py serve` behind the HTTPS proxy, keeping the webhook path and query unchanged.
 Whoever runs it pays for the live number, US registration and the texts. The live webhook has **not** been tested with a real carrier.
 
-The sender gets a receipt, not a report. Send JPEG, PNG or WebP, up to 10 MB in one text. Photos must stay
-on the same Twilio host when downloaded. If the bytes turn out not to be a photo after the receipt, the reason
-is left in `jobs/<job>/inbox/<id>/message.json` for the office. `python text_in.py work` retries failed
-drafts once. A person still uses `jobs.py approve` to check and approve them.
+The sender gets a receipt, not a report. Send JPEG, PNG or WebP, up to 10 MB in one text. Photo links must
+start on `twilio.com` or a subdomain. Downloads use HTTPS on port 443 and can follow redirects on the same
+host or to `mms.twiliocdn.com`, without sending credentials again. If the bytes turn out not to be a photo
+after the receipt, the reason is left in `jobs/<job>/inbox/<id>/message.json` for the office.
+`python text_in.py work` retries failed drafts once. A person still uses `jobs.py approve` to check and approve them.
 
 ## Use it on a job
 

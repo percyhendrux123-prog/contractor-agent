@@ -1,5 +1,8 @@
 import importlib
+import sys
+import time
 from base64 import b64decode, b64encode
+from datetime import datetime, timezone
 from email.message import Message
 from hashlib import sha1
 from hmac import digest
@@ -271,6 +274,48 @@ def test_redirect_must_stay_on_same_twilio_https_host(app, location):
     assert len(requests) == 1
 
 
+def test_twilio_mms_cdn_redirect_downloads_without_credentials(app, monkeypatch):
+    cdn = "https://mms.twiliocdn.com:443/image"
+    opened = []
+    responses = iter([(307, cdn), (302, "/final"), (200, None)])
+
+    def response(handler, request):
+        opened.append((request.full_url, request.get_header("Authorization")))
+        status, location = next(responses)
+        headers = Message()
+        if location:
+            headers["Location"] = location
+        reply = addinfourl(BytesIO(PNG if status == 200 else b""), headers, request.full_url, status)
+        reply.msg = "Fixture"
+        return reply
+
+    monkeypatch.setattr(HTTPSHandler, "https_open", response)
+    assert app.download(PHOTO_URL, "Basic fixture") == PNG
+    assert opened == [(PHOTO_URL, "Basic fixture"), (cdn, None), ("https://mms.twiliocdn.com:443/final", None)]
+
+
+@pytest.mark.parametrize("location", [
+    "https://mms.twiliocdn.com.example.test/image",
+    "https://x.mms.twiliocdn.com/image",
+    "https://media.twiliocdn.com/image",
+    "http://mms.twiliocdn.com/image",
+    "https://mms.twiliocdn.com:444/image",
+    "https://s3.amazonaws.com/image",
+])
+def test_cdn_redirect_refuses_other_destinations(app, location):
+    opened, requests = transport(MediaResponse(status=307, Location=location), MediaResponse(PNG))
+    with pytest.raises(app.PhotoError):
+        app.download(PHOTO_URL, "Basic fixture", open_request=opened)
+    assert [r.full_url for r in requests] == [PHOTO_URL]
+
+
+def test_cdn_host_cannot_be_the_first_url(app):
+    opened, requests = transport(MediaResponse(PNG))
+    with pytest.raises(app.PhotoError):
+        app.download("https://mms.twiliocdn.com/image", "Basic fixture", open_request=opened)
+    assert not requests
+
+
 def test_download_caps_actual_bytes_without_a_length_header(app, monkeypatch):
     monkeypatch.setattr(app, "PHOTO_LIMIT", len(PNG))
     opened, _ = transport(MediaResponse(PNG), MediaResponse(PNG + b"!"))
@@ -306,6 +351,85 @@ def model(calls, stop="end_turn"):
 def one_draft(job):
     draft, = (job / "drafts").glob("*.json")
     return draft
+
+
+@pytest.fixture
+def evening(app, monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instant = datetime(2026, 12, 28, 0, 30, tzinfo=timezone.utc)
+            return instant.astimezone(tz) if tz else instant.astimezone().replace(tzinfo=None)
+
+    monkeypatch.setattr(app, "datetime", Clock)
+
+
+@pytest.fixture
+def machine_zone(monkeypatch):
+    try:
+        with monkeypatch.context() as patch:
+            def set_zone(zone):
+                patch.setenv("TZ", zone)
+                time.tzset()
+
+            yield set_zone
+    finally:
+        time.tzset()
+
+
+def test_evening_webhook_uses_job_date_for_draft_and_notice(app, job, evening, machine_zone):
+    machine_zone("UTC0")
+    jobs.save(job / "job.json", {**jobs.settings(job), "timezone": "America/Chicago", "notice_days": 2})
+    form = twilio_fields(Body="Asked for extra weld.", NumMedia="0")
+    assert b"200 OK" in post(app, job, form, signature(form))
+    packet, = packets(job)
+    expected_time = "2026-12-27T18:30:00-06:00"
+    assert jobs.load(packet)["at"] == expected_time
+
+    def parse(**kwargs):
+        background = kwargs["messages"][0]["content"][-1]["text"]
+        today = background.splitlines()[0].split(": ", 1)[1]
+        made = model([]).beta.messages.parse().parsed_output
+        made.date = today  # The fake reader follows the supplied date, without a live note call.
+        made.extra_work = [report.Line(text="Extra weld", quote=form["Body"])]
+        return SimpleNamespace(stop_reason="end_turn", parsed_output=made)
+
+    fake = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+    app.Inbox(job.parent).work(client=lambda: fake)
+    draft = one_draft(job)
+    assert draft.stem == "2026-12-27-1"
+    assert f"Texted by Ray at {expected_time}" in jobs.render(job, jobs.load(draft))
+    notice, = jobs.approve(job, draft.stem, "Sam")
+    assert notice["since"] == "2026-12-27" and notice["due"] == "2026-12-29"
+
+
+def test_without_job_timezone_receipt_uses_machine_local_time(app, job, evening, machine_zone):
+    machine_zone("HST10")
+    packet = app.Inbox(job.parent).receive(text(app), lambda _: None, demo=True)
+    assert jobs.load(packet)["at"] == "2026-12-27T14:30:00-10:00"
+
+
+@pytest.mark.parametrize("zone", ["America/Made_Up", "../UTC", None])
+def test_serve_refuses_bad_job_timezone_before_binding(app, job, monkeypatch, zone):
+    jobs.save(job / "job.json", {**jobs.settings(job), "timezone": zone})
+    monkeypatch.setenv("PUBLIC_URL", PUBLIC)
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", TOKEN)
+    monkeypatch.setattr(app, "HTTPServer", lambda *args: pytest.fail("Server bound before checking job timezone."))
+    with pytest.raises(jobs.Stop, match=r"timezone in unit3/job\.json.*America/Chicago"):
+        app.main(["serve", "--jobs", str(job.parent)])
+
+
+def test_live_client_allows_ten_minutes_and_keeps_sdk_retry_defaults(app, monkeypatch):
+    calls, client = [], object()
+
+    def construct(**kwargs):
+        calls.append(kwargs)
+        return client
+
+    monkeypatch.setattr(app, "sys", SimpleNamespace(version_info=(3, 10)))
+    monkeypatch.setitem(sys.modules, "anthropic", SimpleNamespace(Anthropic=construct))
+    assert app.live_client() is client
+    assert calls == [{"timeout": 600}]
 
 
 def test_worker_sends_pages_once_in_order_with_typed_text_and_requires_approval(app, job):

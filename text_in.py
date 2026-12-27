@@ -18,6 +18,7 @@ from urllib.parse import parse_qsl, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import uuid4
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import jobs
 import report
@@ -128,17 +129,20 @@ class PhotoError(jobs.Stop):
     pass
 
 
-def media_host(url):
+def media_host(url, *, from_host=None):
     try:
         parts = urlsplit(url)
         host = parts.hostname or ""
         if (not url.isascii() or re.search(r"[\x00-\x20\x7f\\]", url)
-                or parts.scheme != "https" or parts.port not in (None, 443) or "@" in parts.netloc
-                or not re.fullmatch(r"(?:[a-z0-9-]+\.)*twilio\.com", host)):
+                or parts.scheme != "https" or parts.port not in (None, 443) or "@" in parts.netloc or not host):
             raise ValueError
-        return host
+        if from_host is None and not re.fullmatch(r"(?:[a-z0-9-]+\.)*twilio\.com", host):
+            raise ValueError
     except ValueError:
         raise PhotoError("The photo link must be on Twilio over HTTPS.") from None
+    if from_host is not None and host not in (from_host, "mms.twiliocdn.com"):
+        raise PhotoError("The photo link redirected to a different host.")
+    return host
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -162,8 +166,7 @@ def download(url, authorization, *, open_request=None):
                     if not location:
                         raise PhotoError("The photo link redirected without a destination.")
                     url = urljoin(url, location)
-                    if media_host(url) != host:
-                        raise PhotoError("The photo link redirected to a different host.")
+                    host = media_host(url, from_host=host)
                     continue
                 data = response.read(PHOTO_LIMIT + 1)
                 if len(data) > PHOTO_LIMIT:
@@ -200,8 +203,14 @@ class Inbox:
         self.root = root
         self.jobs = sorted(p.parent for p in root.glob("*/job.json"))
         self.phones = {}
+        self.timezones = {}
         for job in self.jobs:
-            phones = jobs.settings(job).get("phones", {})
+            settings = jobs.settings(job)
+            try:
+                self.timezones[job] = ZoneInfo(settings["timezone"]) if "timezone" in settings else None
+            except (TypeError, ValueError, ZoneInfoNotFoundError):
+                raise jobs.Stop(f"Set timezone in {job.name}/job.json to a name such as America/Chicago.") from None
+            phones = settings.get("phones", {})
             if not isinstance(phones, dict):
                 raise jobs.Stop(f"Put a number-to-name map in {job.name}/job.json as phones.")
             for number, name in phones.items():
@@ -235,8 +244,9 @@ class Inbox:
             rejected = any(kind not in report.IMAGE_TYPES.values() for _, kind in media)
             count = len(media)
             pages = "No photos" if not count else f"{count} photo" + ("s" if count != 1 else "")
+            at = datetime.now(timezone.utc).astimezone(self.timezones[job])
             record = {"body": message.body, "media": media, "demo": demo,
-                      "by": name, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                      "by": name, "at": at.isoformat(timespec="seconds"),
                       "status": "rejected" if rejected else "pending"}
             if rejected:
                 record["reason"] = NORMAL_PHOTO
@@ -354,7 +364,7 @@ def live_client():
         raise jobs.Stop("Live note reading needs Python 3.10 or newer. Run text_in.py work there.")
     import anthropic
 
-    return anthropic.Anthropic(timeout=60, max_retries=0)
+    return anthropic.Anthropic(timeout=600)
 
 
 def demo_client(today):
