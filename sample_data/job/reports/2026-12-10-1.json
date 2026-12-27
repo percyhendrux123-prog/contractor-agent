@@ -1,0 +1,35 @@
+{
+  "note_text": "Crane down 2 hours, hydraulic leak. Operations had us move 2 supports that were already set. Ordered 6 inch gaskets, not here yet.",
+  "date": "2026-12-10",
+  "area": "Unit 3 pipe rack",
+  "crew_size": "6",
+  "work_done": [],
+  "delays": [
+    {
+      "text": "Crane down with a hydraulic leak.",
+      "quote": "Crane down 2 hours, hydraulic leak",
+      "hours": 2.0
+    }
+  ],
+  "extra_work": [
+    {
+      "text": "Moved 2 supports that were already set, asked for by operations.",
+      "quote": "Operations had us move 2 supports that were already set"
+    }
+  ],
+  "materials_needed": [
+    {
+      "text": "6 inch gaskets, ordered.",
+      "quote": "Ordered 6 inch gaskets, not here yet"
+    }
+  ],
+  "safety_flags": [],
+  "missing_signoffs": [],
+  "seen_before": [],
+  "closes": [],
+  "open_questions": [],
+  "draft_followups": [],
+  "from_photo": false,
+  "approved_by": "Sample Person",
+  "approved_on": "2026-12-10"
+}

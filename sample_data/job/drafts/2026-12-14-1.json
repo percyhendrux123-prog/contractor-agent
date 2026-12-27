@@ -1,0 +1,82 @@
+{
+  "note_text": "Dec 14, unit 3 pipe rack. Had 6 guys. Set 4 spools, welded 2, x-ray not back on weld 17.\nCrane was down til 10. Danny saw a guy tied off to a cable tray, we stopped and fixed it.\nHot work permit for tomorrow still not signed. Need more 6 inch gaskets.\n",
+  "date": "2026-12-14",
+  "area": "Unit 3 pipe rack",
+  "crew_size": "6",
+  "work_done": [
+    {
+      "text": "Set 4 spools.",
+      "quote": "Set 4 spools"
+    },
+    {
+      "text": "Welded 2.",
+      "quote": "welded 2"
+    }
+  ],
+  "delays": [
+    {
+      "text": "Crane was down until 10.",
+      "quote": "Crane was down til 10.",
+      "hours": null
+    }
+  ],
+  "extra_work": [],
+  "materials_needed": [],
+  "safety_flags": [
+    {
+      "text": "A worker was tied off to a cable tray. Work was stopped and it was fixed.",
+      "quote": "Danny saw a guy tied off to a cable tray, we stopped and fixed it.",
+      "hazard": "bad tie-off point",
+      "injury": false
+    }
+  ],
+  "missing_signoffs": [
+    {
+      "text": "X-ray result for weld 17 is not back.",
+      "quote": "x-ray not back on weld 17"
+    },
+    {
+      "text": "Hot work permit for tomorrow (2026-12-15) is not signed.",
+      "quote": "Hot work permit for tomorrow still not signed."
+    }
+  ],
+  "seen_before": [
+    {
+      "text": "Worker tied off to conduit at the Unit 3 pipe rack. Stopped and retrained.",
+      "date": "2026-11-03"
+    },
+    {
+      "text": "Crane down with a hydraulic leak at the Unit 3 pipe rack.",
+      "date": "2026-12-10"
+    }
+  ],
+  "closes": [],
+  "open_questions": [
+    "What time was the crew due to start using the crane, and how many hours were lost before 10?",
+    "Was the crane down from the same hydraulic leak as open item #1, and is it now repaired so that item can be closed?",
+    "Does \"welded 2\" mean 2 spools or 2 welds, and which ones?",
+    "Who was tied off to the cable tray, what was done to fix it, and how long was work stopped?",
+    "Who needs to sign tomorrow's hot work permit, and when is it expected?",
+    "When is the x-ray result for weld 17 expected?",
+    "Are the 6 inch gaskets the ones already on order (open item #3), or are more needed on top of that order? How many, and by when?"
+  ],
+  "draft_followups": [
+    {
+      "to": "Whoever signs the hot work permit",
+      "message": "The hot work permit for the Unit 3 pipe rack for tomorrow, Dec 15, is not signed yet. Can you tell us its status and when to expect it?"
+    },
+    {
+      "to": "X-ray contractor",
+      "message": "We do not have the x-ray result for weld 17 at the Unit 3 pipe rack yet. When can we expect it?"
+    },
+    {
+      "to": "Purchasing",
+      "message": "The Unit 3 pipe rack crew says they need more 6 inch gaskets. Can you confirm the quantity and delivery date on the current order? We are checking with the foreman whether more are needed."
+    },
+    {
+      "to": "Foreman",
+      "message": "For the Dec 14 report: when was the crew due to start with the crane, was it the same hydraulic leak, and is it repaired? Also, how was the cable tray tie-off fixed, and how long was work stopped?"
+    }
+  ],
+  "from_photo": false
+}

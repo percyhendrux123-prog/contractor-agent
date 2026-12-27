@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "kind": "notice",
+    "text": "Crane down with a hydraulic leak.",
+    "quote": "Crane down 2 hours, hydraulic leak",
+    "report": "2026-12-10-1",
+    "since": "2026-12-10",
+    "due": "2026-12-17",
+    "closed": null
+  },
+  {
+    "id": 2,
+    "kind": "notice",
+    "text": "Moved 2 supports that were already set, asked for by operations.",
+    "quote": "Operations had us move 2 supports that were already set",
+    "report": "2026-12-10-1",
+    "since": "2026-12-10",
+    "due": "2026-12-17",
+    "closed": null
+  },
+  {
+    "id": 3,
+    "kind": "material",
+    "text": "6 inch gaskets, ordered.",
+    "quote": "Ordered 6 inch gaskets, not here yet",
+    "report": "2026-12-10-1",
+    "since": "2026-12-10",
+    "due": null,
+    "closed": null
+  }
+]
