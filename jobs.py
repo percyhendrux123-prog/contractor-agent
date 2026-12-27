@@ -13,9 +13,11 @@ Only `report` uses Claude. Everything else is plain code, so dates, counts and t
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -46,6 +48,18 @@ def save(path: Path, data) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+@contextmanager
+def locked(path: Path):
+    if os.name != "posix":
+        yield  # Preserve the standalone CLI on non-POSIX systems; text-in uses POSIX locks.
+        return
+    import fcntl
+
+    with path.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
 
 
 def settings(job: Path) -> dict:
@@ -105,6 +119,9 @@ def render(job: Path, rep: dict, draft: bool = True) -> str:
 
     out = ["DRAFT - a person must check this before it is used" if draft else f"Checked by {rep['approved_by']}",
            f"Date: {rep['date']}   Area: {rep['area']}   Crew: {rep['crew_size']}"]
+    if "text_in" in rep:
+        source = rep["text_in"]
+        out.append(f"Texted by {source['by']} at {source['at']}")
     if rep["from_photo"]:
         out += ["", "Read from a photo. Compare this with the page:", rep["note_text"]]
     if any(s["injury"] for s in rep["safety_flags"]):
@@ -144,11 +161,12 @@ def add_draft(job: Path, rep: dict, from_photo: bool) -> Path:
         date.fromisoformat(rep["date"])
     except ValueError:
         raise Stop(f"Could not tell what day the note is for ({rep['date']!r}). Run it again with --date YYYY-MM-DD.")
-    n = 1
-    while any((job / d / f"{rep['date']}-{n}.json").exists() for d in ("drafts", "reports")):
-        n += 1
-    path = job / "drafts" / f"{rep['date']}-{n}.json"
-    save(path, {**rep, "from_photo": from_photo})
+    with locked(job / ".drafts.lock"):
+        n = 1
+        while any((job / d / f"{rep['date']}-{n}.json").exists() for d in ("drafts", "reports")):
+            n += 1
+        path = job / "drafts" / f"{rep['date']}-{n}.json"
+        save(path, {**rep, "from_photo": from_photo})
     return path
 
 
